@@ -43,24 +43,26 @@ export default function Home() {
           <div className="flex flex-wrap justify-center gap-4 mt-6">
             <Link
               href="/players"
-              className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700"
-            >
-              Player Search
-            </Link>
-
-            <Link
-              href="/compare"
               className="border px-6 py-3 rounded-lg hover:bg-gray-100 hover:text-black"
             >
-              Compare Players
+              Player Search
             </Link>
 
             <Link
               href="/predictions"
               className="border px-6 py-3 rounded-lg hover:bg-gray-100 hover:text-black"
             >
-              Match Predictions
+              Compare & Predict
             </Link>
+
+            <Link
+                href="/saved-matchups"
+              className="border px-6 py-3 rounded-lg hover:bg-gray-100 hover:text-black"
+            >
+                Saved Matchups
+            </Link>
+
+          
           </div>
         </section>
 

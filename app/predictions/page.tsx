@@ -159,6 +159,124 @@ function PlayerStatsCard({
   );
 }
 
+function PredictionExplanation({
+    result,
+    playerA,
+    playerB,
+}: {
+    result: PredictionResponse;
+    playerA: Player;
+    playerB: Player;
+}) {
+    const breakdown = result.breakdown;
+
+    const factors = [
+        {
+            label: "Effective Elo",
+            contribution: 0.214 * breakdown.eloDifference,
+        },
+        {
+            label: "Experience",
+            contribution: 0.293 * breakdown.experienceDifference,
+        },
+        {
+            label: "Head-to-head",
+            contribution: 0.652 * breakdown.headToHead,
+        },
+        {
+            label: "Serve performance",
+            contribution: 0.134 * breakdown.serveDifferencePP,
+        },
+        {
+            label: "Return performance",
+            contribution: 0.138 * breakdown.returnDifferencePP,
+        },
+    ];
+
+    const totalImpact = factors.reduce(
+        (sum, factor) => sum + Math.abs(factor.contribution),
+        0
+    );
+
+    return (
+        <div className="rounded-xl border p-6 space-y-5">
+            <h2 className="text-2xl font-bold">
+                Prediction Explanation
+            </h2>
+
+            <p className="text-sm text-muted-foreground">
+                Relative influence of each factor on this prediction.
+            </p>
+
+            <div className="flex justify-between gap-4">
+                <span className="font-semibold text-blue-600">
+                    Favors {fullName(playerA)}
+                </span>
+
+                <span className="font-semibold text-violet-600">
+                    Favors {fullName(playerB)}
+                </span>
+            </div>
+
+            {factors.map((factor) => {
+                const influence = totalImpact === 0
+                    ? 0
+                    : Math.abs(factor.contribution) / totalImpact * 100;
+
+                return (
+                    <div key={factor.label} className="space-y-2">
+                        <p className="text-center text-sm font-semibold">
+                            {factor.label}
+                        </p>
+
+                        <div className="grid grid-cols-2 text-sm">
+                            <span className="text-right pr-2 text-blue-600">
+                                {factor.contribution > 0
+                                    ? `${influence.toFixed(1)}%`
+                                    : ""}
+                            </span>
+
+                            <span className="pl-2 text-violet-600">
+                                {factor.contribution < 0
+                                    ? `${influence.toFixed(1)}%`
+                                    : ""}
+                            </span>
+                        </div>
+
+                        <div className="flex items-center">
+                            <div className="flex h-5 w-1/2 justify-end rounded-l bg-muted">
+                                {factor.contribution > 0 && (
+                                    <div
+                                        className="rounded-l bg-blue-600"
+                                        style={{ width: `${influence}%` }}
+                                    />
+                                )}
+                            </div>
+
+                            <div className="h-7 w-px bg-gray-400" />
+
+                            <div className="flex h-5 w-1/2 rounded-r bg-muted">
+                                {factor.contribution < 0 && (
+                                    <div
+                                        className="rounded-r bg-violet-600"
+                                        style={{ width: `${influence}%` }}
+                                    />
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                );
+            })}
+
+            <p className="text-xs text-muted-foreground">
+                Longer bars indicate greater influence on the prediction.
+                These percentages represent relative model influence,
+                not changes in win probability.
+            </p>
+        </div>
+    );
+}
+
 export default function PredictionsPage() {
   const [playerA, setPlayerA] = useState<Player | null>(null);
   const [playerB, setPlayerB] = useState<Player | null>(null);
@@ -166,6 +284,9 @@ export default function PredictionsPage() {
   const [result, setResult] = useState<PredictionResponse | null>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
+  const [saveError, setSaveError] = useState("");
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -176,6 +297,8 @@ export default function PredictionsPage() {
     setSubmitting(true);
     setResult(null);
     setError("");
+    setSaveMessage("");
+    setSaveError("");
     try {
       const response = await fetch("/api/predict", {
         method: "POST",
@@ -196,11 +319,52 @@ export default function PredictionsPage() {
     }
   }
 
+  async function saveMatchup() {
+    if (!playerA || !playerB || !result || saving) {
+        return;
+    }
+
+    setSaving(true);
+    setSaveMessage("");
+    setSaveError("");
+
+    try {
+        const response = await fetch("/api/predictions/save", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                playerAId: playerA.id,
+                playerBId: playerB.id,
+                surface,
+                result,
+            }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error ?? "Could not save matchup.");
+        }
+
+        setSaveMessage("Matchup saved successfully.");
+    } catch (error) {
+        setSaveError(
+            error instanceof Error
+                ? error.message
+                : "Could not save matchup."
+        );
+    } finally {
+        setSaving(false);
+    }
+}
+
   return (
     <main className="mx-auto max-w-5xl space-y-8 px-5 py-10">
       <nav className="text-sm"><Link href="/" className="text-blue-600 hover:underline">← Back to Ball Knowers</Link></nav>
       <div>
-        <h1 className="text-3xl font-bold">Tennis Match Predictions</h1>
+        <h1 className="text-3xl font-bold">Compare & Predict</h1>
         <p className="mt-2 text-gray-500">Compare players using Elo, experience, head-to-head, and serve/return statistics.</p>
       </div>
 
@@ -263,6 +427,41 @@ export default function PredictionsPage() {
             Effective Elo is 60% overall and 40% surface Elo. Serve and return percentages are smoothed model inputs.
             Fair odds are model-implied, not sportsbook prices.
           </p>
+          <PredictionExplanation 
+              result={result}
+              playerA={playerA} 
+              playerB={playerB} 
+          />
+
+          <div className="space-y-2">
+              <button
+                  type="button"
+                  onClick={saveMatchup}
+                  disabled={saving || !!saveMessage}
+                  className="w-full rounded-lg bg-blue-600 px-6 py-3 font-semibold
+                            text-white hover:bg-blue-700 disabled:opacity-50
+                            transition-colors"
+              >
+                  {saving
+                      ? "Saving..."
+                      : saveMessage
+                          ? "Matchup Saved"
+                          : "Save Matchup"}
+              </button>
+
+              {saveMessage && (
+                  <p className="text-sm text-green-600">
+                      {saveMessage}
+                  </p>
+              )}
+
+              {saveError && (
+                  <p className="text-sm text-red-600">
+                      {saveError}
+                  </p>
+              )}
+          </div>
+
           {result.lowSample && (
             <p className="rounded-lg border border-amber-300 p-3 text-sm text-amber-700">
               Limited historical data: at least one player has fewer than 10 matches. Treat the forecast cautiously.
