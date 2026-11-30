@@ -38,8 +38,11 @@ export function LoginForm({
         password,
       });
       if (error) throw error;
-      // Update this route to redirect to an authenticated route. The user already has an active session.
-      router.push("/protected");
+      // Return to comparison after a login prompted by Save Matchup.
+      const requested = new URLSearchParams(window.location.search).get("next");
+      const safeNext = requested === "/predictions" ? requested : "/protected";
+      router.push(safeNext);
+      router.refresh();
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
     } finally {

@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import type { PlayerDisplayStats, Prediction, Surface } from "@/lib/model/predict";
 
 type Player = { id: number; first_name: string; last_name: string };
@@ -278,6 +280,7 @@ function PredictionExplanation({
 }
 
 export default function PredictionsPage() {
+  const router = useRouter();
   const [playerA, setPlayerA] = useState<Player | null>(null);
   const [playerB, setPlayerB] = useState<Player | null>(null);
   const [surface, setSurface] = useState<Surface>("Hard");
@@ -329,6 +332,14 @@ export default function PredictionsPage() {
     setSaveError("");
 
     try {
+        // Only saving requires a session; predictions can be generated as a guest.
+        const supabase = createClient();
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError || !user) {
+            router.push("/auth/login?next=%2Fpredictions");
+            return;
+        }
+
         const response = await fetch("/api/predictions/save", {
             method: "POST",
             headers: {
@@ -427,10 +438,10 @@ export default function PredictionsPage() {
             Effective Elo is 60% overall and 40% surface Elo. Serve and return percentages are smoothed model inputs.
             Fair odds are model-implied, not sportsbook prices.
           </p>
-          <PredictionExplanation 
+          <PredictionExplanation
               result={result}
-              playerA={playerA} 
-              playerB={playerB} 
+              playerA={playerA}
+              playerB={playerB}
           />
 
           <div className="space-y-2">
