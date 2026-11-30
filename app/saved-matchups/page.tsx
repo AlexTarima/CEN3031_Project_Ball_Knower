@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { DeleteButton } from "./delete-button";
+
 export const instant = false;
 
 type PlayerName = {
@@ -128,8 +130,9 @@ export default async function SavedMatchupsPage() {
                                     />
                                 </div>
 
-                                <details className="border-t pt-3">
-                                    <summary className="cursor-pointer text-sm font-semibold text-blue-600">
+                                <div className="relative border-t pt-3">
+                                  <details>
+                                    <summary className="cursor-pointer text-sm font-semibold text-blue-600 py-1 pr-24">
                                         Show Details
                                     </summary>
 
@@ -206,7 +209,12 @@ export default async function SavedMatchupsPage() {
                                         )}
                                     </div>
                                 </details>
+
+                                <div className="absolute right-0 top-3">
+                                  <DeleteButton matchupId={matchup.id} />
+                                </div>
                             </div>
+                        </div>
                         );
                     })}
                 </div>

@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UserActions } from "./user-actions";
+import Link from "next/link";
 
 const PER_PAGE = 1000;
 
@@ -55,7 +56,15 @@ async function AdminContent({
 
     return (
         <div className="flex flex-col gap-4 w-full">
-            <h1 className="font-bold text-2xl">Users</h1>
+            <div className="flex items-center justify-between">
+                <h1 className="font-bold text-2xl">Users</h1>
+
+                <Button asChild>
+                    <Link href="/protected/admin/players">
+                        Manage Players
+                    </Link>
+                </Button>
+            </div>
 
             <form className="flex gap-2 max-w-md">
                 <Input
