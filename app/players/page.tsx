@@ -303,16 +303,6 @@ function PlayerCard({ player }: { player: Player }) {
                 label="Break Points Saved"
                 value={stats.break_points_saved_pct}
               />
-
-              <StatBar
-                label="Service Games Won"
-                value={stats.service_games_won_pct}
-              />
-
-              <StatBar
-                label="Return Games Won"
-                value={stats.return_games_won_pct}
-              />
             </div>
 
             <p className="text-xs text-muted-foreground">
